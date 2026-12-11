@@ -1,0 +1,807 @@
+.app-cad-studio {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+
+  // Dark Theme
+  &.theme-dark {
+    background-color: #0d0f12;
+    color: #e2e8f0;
+
+    .cad-header {
+      background: #14171d;
+      border-bottom: 1px solid #232834;
+    }
+
+    .file-pill {
+      background: #1a1e27;
+      border: 1px solid #282f3d;
+
+      .file-name {
+        color: #f8fafc;
+      }
+
+      .file-size {
+        color: #64748b;
+      }
+    }
+
+    .cad-select {
+      background: #1a1e27;
+      border: 1px solid #282f3d;
+      color: #e2e8f0;
+
+      &:focus {
+        border-color: #38bdf8;
+      }
+    }
+
+    .view-mode-group {
+      background: #1a1e27;
+      border: 1px solid #282f3d;
+
+      .mode-btn {
+        color: #94a3b8;
+
+        &:hover {
+          color: #f1f5f9;
+        }
+
+        &.active {
+          background: #2563eb;
+          color: #ffffff;
+        }
+      }
+    }
+
+    .btn-action {
+      background: #1e222b;
+      border: 1px solid #2e3545;
+      color: #e2e8f0;
+
+      &:hover {
+        background: #282f3d;
+      }
+
+      &.btn-upload {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+
+        &:hover {
+          background: #1d4ed8;
+        }
+      }
+
+      &.btn-online-url {
+        background: #1e293b;
+        border: 1px solid #38bdf8;
+        color: #38bdf8;
+
+        &:hover {
+          background: rgba(56, 189, 248, 0.15);
+        }
+      }
+    }
+
+    .icon-action-btn {
+      background: #1a1e27;
+      border: 1px solid #282f3d;
+      color: #94a3b8;
+
+      &:hover {
+        background: #232834;
+        color: #f8fafc;
+      }
+    }
+
+    .cad-footer {
+      background: #14171d;
+      border-top: 1px solid #232834;
+      color: #94a3b8;
+    }
+
+    .inspector-section {
+      border-left: 1px solid #232834;
+    }
+
+    .modal-box {
+      background: #1a1e27;
+      border: 1px solid #2e3648;
+      color: #e2e8f0;
+
+      .modal-header {
+        border-bottom: 1px solid #282f3d;
+      }
+
+      .url-input {
+        background: #12151b;
+        border: 1px solid #2d3444;
+        color: #f8fafc;
+
+        &:focus {
+          border-color: #38bdf8;
+        }
+      }
+
+      .quick-link-chip {
+        background: #232835;
+        border: 1px solid #333a4c;
+        color: #cbd5e1;
+
+        &:hover {
+          background: #2b3345;
+          color: #38bdf8;
+          border-color: #38bdf8;
+        }
+      }
+    }
+  }
+
+  // Light Theme
+  &.theme-light {
+    background-color: #f8fafc;
+    color: #0f172a;
+
+    .cad-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .file-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+
+      .file-name {
+        color: #0f172a;
+      }
+
+      .file-size {
+        color: #64748b;
+      }
+    }
+
+    .cad-select {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+
+      &:focus {
+        border-color: #0284c7;
+      }
+    }
+
+    .view-mode-group {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+
+      .mode-btn {
+        color: #475569;
+
+        &:hover {
+          color: #0f172a;
+        }
+
+        &.active {
+          background: #0284c7;
+          color: #ffffff;
+        }
+      }
+    }
+
+    .btn-action {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+
+      &:hover {
+        background: #f1f5f9;
+      }
+
+      &.btn-upload {
+        background: #0284c7;
+        border-color: #0284c7;
+        color: #ffffff;
+
+        &:hover {
+          background: #0369a1;
+        }
+      }
+
+      &.btn-online-url {
+        background: #f0f9ff;
+        border: 1px solid #0284c7;
+        color: #0284c7;
+
+        &:hover {
+          background: #e0f2fe;
+        }
+      }
+    }
+
+    .icon-action-btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+
+      &:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+    }
+
+    .cad-footer {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      color: #64748b;
+    }
+
+    .inspector-section {
+      border-left: 1px solid #e2e8f0;
+      background: #ffffff !important;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+
+      .modal-header {
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .url-input {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+
+        &:focus {
+          border-color: #0284c7;
+        }
+      }
+
+      .quick-link-chip {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+
+        &:hover {
+          background: #e0f2fe;
+          color: #0284c7;
+          border-color: #0284c7;
+        }
+      }
+    }
+  }
+
+  // Header Bar
+  .cad-header {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .brand-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #2563eb, #38bdf8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+
+        svg {
+          width: 18px;
+          height: 18px;
+        }
+      }
+
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+
+        .brand-title {
+          font-size: 14px;
+          font-weight: 700;
+          letter-spacing: -0.2px;
+          line-height: 1.2;
+        }
+
+        .brand-subtitle {
+          font-size: 10px;
+          color: #94a3b8;
+          font-weight: 500;
+        }
+      }
+    }
+
+    .file-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+
+      .file-type-badge {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 5px;
+        border-radius: 4px;
+
+        &.badge-dwg {
+          background: #ef4444;
+          color: #ffffff;
+        }
+
+        &.badge-dxf {
+          background: #10b981;
+          color: #ffffff;
+        }
+      }
+
+      .file-name {
+        font-weight: 600;
+        max-width: 160px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .file-size {
+        font-size: 11px;
+      }
+    }
+  }
+
+  .header-center {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    .sample-picker-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      .picker-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: #94a3b8;
+      }
+
+      .cad-select {
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        outline: none;
+        cursor: pointer;
+        max-width: 260px;
+      }
+    }
+
+    .view-mode-group {
+      display: flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 6px;
+      gap: 2px;
+
+      .mode-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        background: transparent;
+        transition: all 0.15s ease;
+
+        svg {
+          width: 14px;
+          height: 14px;
+        }
+      }
+    }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .btn-action {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .hidden-file-input {
+        display: none;
+      }
+    }
+
+    .icon-action-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+
+  // Main Canvas & Inspector Area
+  .cad-main {
+    flex: 1;
+    display: flex;
+    width: 100%;
+    height: calc(100vh - 56px - 28px);
+    overflow: hidden;
+    position: relative;
+
+    .canvas-section {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inspector-section {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    &.mode-split {
+      .canvas-section {
+        flex: 6;
+      }
+
+      .inspector-section {
+        flex: 4;
+        max-width: 540px;
+      }
+    }
+  }
+
+  // Footer Status Bar
+  .cad-footer {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    font-size: 11px;
+    z-index: 20;
+    flex-shrink: 0;
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .status-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+
+          &.online {
+            background: #10b981;
+            box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+          }
+        }
+      }
+
+      .divider {
+        color: #334155;
+      }
+    }
+
+    .footer-right {
+      .help-hint {
+        color: #94a3b8;
+
+        kbd {
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          border-radius: 3px;
+          padding: 1px 4px;
+          font-family: inherit;
+          font-size: 10px;
+          color: #cbd5e1;
+        }
+      }
+    }
+  }
+
+  // Modal Dialog Styles
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+
+    .modal-box {
+      width: 100%;
+      max-width: 580px;
+      border-radius: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+
+      .modal-header {
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        .modal-title-group {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+
+          svg {
+            width: 20px;
+            height: 20px;
+            color: #38bdf8;
+          }
+
+          h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+          }
+        }
+
+        .modal-close-btn {
+          background: none;
+          border: none;
+          font-size: 24px;
+          color: #94a3b8;
+          cursor: pointer;
+          line-height: 1;
+
+          &:hover {
+            color: #f1f5f9;
+          }
+        }
+      }
+
+      .modal-body {
+        padding: 20px;
+
+        .modal-hint {
+          font-size: 13px;
+          line-height: 1.5;
+          margin: 0 0 16px 0;
+          color: #94a3b8;
+        }
+
+        .input-row {
+          display: flex;
+          gap: 10px;
+          margin-bottom: 16px;
+
+          .url-input {
+            flex: 1;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+          }
+
+          .btn-primary {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+
+            &:hover:not(:disabled) {
+              background: #1d4ed8;
+            }
+
+            &:disabled {
+              opacity: 0.5;
+              cursor: not-allowed;
+            }
+          }
+        }
+
+        .modal-error {
+          background: rgba(239, 68, 68, 0.12);
+          border: 1px solid rgba(239, 68, 68, 0.3);
+          border-radius: 6px;
+          padding: 10px 14px;
+          font-size: 12px;
+          color: #fca5a5;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 16px;
+
+          svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+          }
+        }
+
+        .quick-links-section {
+          .quick-links-title {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 8px;
+          }
+
+          .quick-links-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+
+            .quick-link-chip {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              padding: 8px 12px;
+              border-radius: 6px;
+              font-size: 12px;
+              font-weight: 500;
+              cursor: pointer;
+              text-align: left;
+              transition: all 0.15s;
+
+              svg {
+                width: 12px;
+                height: 12px;
+              }
+            }
+          }
+        }
+      }
+
+      .modal-footer {
+        padding: 12px 20px;
+        display: flex;
+        justify-content: flex-end;
+
+        .btn-cancel {
+          background: transparent;
+          border: none;
+          color: #94a3b8;
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+
+          &:hover {
+            color: #f1f5f9;
+          }
+        }
+      }
+    }
+  }
+
+  // Drag and Drop Overlay
+  .drag-drop-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    background: rgba(13, 15, 18, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .drop-modal {
+      background: #1e222b;
+      border: 2px dashed #38bdf8;
+      border-radius: 16px;
+      padding: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 500px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+
+      .drop-icon {
+        width: 56px;
+        height: 56px;
+        color: #38bdf8;
+        margin-bottom: 20px;
+        animation: bounce 1.5s infinite;
+      }
+
+      h2 {
+        font-size: 22px;
+        color: #f8fafc;
+        margin: 0 0 8px 0;
+      }
+
+      p {
+        font-size: 14px;
+        color: #94a3b8;
+        line-height: 1.5;
+        margin: 0;
+      }
+    }
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
