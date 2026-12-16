@@ -86,43 +86,6 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
   }
 });
 
-// Download a DWG/DXF from a remote HTTP(S) URL directly on the server, parse & cache it
-app.post('/api/load-url', async (req, res) => {
-  const rawUrl = String(req.body?.url || '').trim();
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(rawUrl);
-  } catch {
-    return res.status(400).json({ error: 'Invalid URL' });
-  }
-  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-    return res.status(400).json({ error: 'Only http:// and https:// URLs are supported' });
-  }
-
-  const base = path.basename(parsedUrl.pathname || '') || 'online-drawing.dwg';
-  const safeName = base.replace(/[^\w.-]/g, '_');
-  const finalName = /\.(dwg|dxf)$/i.test(safeName) ? safeName : `${safeName}.dwg`;
-  const storedName = `${Date.now()}-${finalName}`;
-  const destPath = path.join(UPLOAD_DIR, storedName);
-
-  try {
-    const response = await fetch(parsedUrl.href);
-    if (!response.ok) {
-      return res.status(502).json({ error: `Remote server returned HTTP ${response.status}` });
-    }
-    const buf = Buffer.from(await response.arrayBuffer());
-    if (buf.length > 200 * 1024 * 1024) {
-      return res.status(413).json({ error: 'File exceeds 200 MB limit' });
-    }
-    fs.writeFileSync(destPath, buf);
-    const model = await renderer.loadCadFile(destPath);
-    res.json({ file: storedName, ...modelInfo(model) });
-  } catch (err) {
-    fs.unlink(destPath, () => {});
-    res.status(500).json({ error: err.message || 'Failed to load URL on server' });
-  }
-});
-
 /**
  * Render the view as an image.
  * GET /api/render?file=canteen.dwg&width=1280&height=720&zoom=1&panX=0&panY=0&rotation=0&theme=dark&grid=true&format=jpeg
@@ -166,6 +129,5 @@ app.listen(PORT, () => {
   console.log('  GET  /api/drawings');
   console.log('  GET  /api/drawings/:file');
   console.log('  POST /api/upload            (multipart field "file")');
-  console.log('  POST /api/load-url          (JSON body { "url": "https://..." })');
   console.log('  GET  /api/render?file=...&zoom=&panX=&panY=&rotation=&width=&height=');
 });

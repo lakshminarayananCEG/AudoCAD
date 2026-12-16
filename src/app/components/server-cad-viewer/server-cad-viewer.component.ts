@@ -15,7 +15,6 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
 
 export interface ServerDrawing {
   name: string;
@@ -272,29 +271,6 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
       },
       error: (err) => this.fail(err)
     });
-  }
-
-  async loadFromUrl(url: string): Promise<void> {
-    this.busy.set(true);
-    this.busyText.set('Server is fetching and parsing URL…');
-    try {
-      const res = await firstValueFrom(
-        this.http.post<{ file: string; entities: number }>(`${this.serverUrl}/api/load-url`, { url })
-      );
-      this.busy.set(false);
-      this.http.get<{ drawings: ServerDrawing[] }>(`${this.serverUrl}/api/drawings`)
-        .subscribe((r) => {
-          this.drawings.set(r.drawings);
-          this.emitActiveDrawing(res.file, res.entities);
-        });
-      this.file.set(res.file);
-      this.entities.set(res.entities);
-      this.view.set(null);
-      this.resetView();
-    } catch (err) {
-      this.fail(err);
-      throw err;
-    }
   }
 
   private emitActiveDrawing(name: string, entities: number): void {

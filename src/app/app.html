@@ -21,81 +21,6 @@
     </div>
   }
 
-  <!-- Online URL Modal Dialog -->
-  @if (urlModalOpen()) {
-    <div class="modal-backdrop" (click)="closeUrlModal()">
-      <div class="modal-box" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div class="modal-title-group">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="2" y1="12" x2="22" y2="12"></line>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-            </svg>
-            <h3>Load AutoCAD Drawing from Online URL</h3>
-          </div>
-          <button class="modal-close-btn" (click)="closeUrlModal()">&times;</button>
-        </div>
-
-        <div class="modal-body">
-          <p class="modal-hint">
-            Enter the direct public HTTP/HTTPS URL of any <strong>.dwg</strong> or <strong>.dxf</strong> file. The Node.js backend will download, parse, and render it as images.
-          </p>
-
-          <div class="input-row">
-            <input
-              type="url"
-              class="url-input"
-              placeholder="https://example.com/drawings/building-plan.dwg"
-              [(ngModel)]="customUrlInput"
-              (keydown.enter)="loadFromOnlineUrl(customUrlInput())"
-            />
-            <button
-              class="btn-primary"
-              [disabled]="!customUrlInput().trim() || isLoadingUrl()"
-              (click)="loadFromOnlineUrl(customUrlInput())"
-            >
-              @if (isLoadingUrl()) {
-                <span>Loading on Server...</span>
-              } @else {
-                <span>Load & View</span>
-              }
-            </button>
-          </div>
-
-          @if (urlLoadingError()) {
-            <div class="modal-error">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
-              </svg>
-              <span>{{ urlLoadingError() }}</span>
-            </div>
-          }
-
-          <div class="quick-links-section">
-            <span class="quick-links-title">Quick Online Examples (Click to test):</span>
-            <div class="quick-links-list">
-              @for (link of onlineQuickLinks; track link.url) {
-                <button class="quick-link-chip" (click)="customUrlInput.set(link.url); loadFromOnlineUrl(link.url)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                  <span>{{ link.label }}</span>
-                </button>
-              }
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button class="btn-cancel" (click)="closeUrlModal()">Cancel</button>
-        </div>
-      </div>
-    </div>
-  }
-
   <!-- Header Bar -->
   <header class="cad-header">
     <div class="header-left">
@@ -127,20 +52,6 @@
 
     <!-- Header Right Actions -->
     <div class="header-right">
-      <!-- Open Online URL Button -->
-      <button
-        class="btn-action btn-online-url"
-        (click)="openUrlModal()"
-        title="Fetch and render a DWG/DXF from an online URL on the backend"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="2" y1="12" x2="22" y2="12"></line>
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-        </svg>
-        <span>Open from Online URL</span>
-      </button>
-
       <!-- Upload Local File to Backend Button -->
       <label class="btn-action btn-upload" title="Upload a local DWG/DXF file to the backend render server">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
