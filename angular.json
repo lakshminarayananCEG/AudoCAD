@@ -31,13 +31,11 @@
             ],
             "assets": [
               {
-                "glob": "**/*",
+                "glob": "favicon.ico",
                 "input": "public"
               }
             ],
             "styles": [
-              "node_modules/element-plus/dist/index.css",
-              "node_modules/@mlightcad/cad-viewer/dist/cad-viewer.css",
               "src/styles.scss"
             ]
           },

@@ -1,5 +1,5 @@
-<div 
-  class="app-cad-studio" 
+<div
+  class="app-cad-studio"
   [class.theme-dark]="currentTheme() === 'dark'"
   [class.theme-light]="currentTheme() === 'light'"
   (dragover)="onDragOver($event)"
@@ -16,7 +16,7 @@
           <line x1="12" y1="3" x2="12" y2="15"></line>
         </svg>
         <h2>Drop AutoCAD Drawing Here</h2>
-        <p>Supports binary DWG files and ASCII/binary DXF files for instant browser viewing</p>
+        <p>Uploads the DWG/DXF to the Node.js backend for server-side image rendering</p>
       </div>
     </div>
   }
@@ -39,24 +39,24 @@
 
         <div class="modal-body">
           <p class="modal-hint">
-            Enter the direct public HTTPS URL of any online <strong>.dwg</strong> or <strong>.dxf</strong> file. The file will be fetched and processed client-side with WebAssembly.
+            Enter the direct public HTTP/HTTPS URL of any <strong>.dwg</strong> or <strong>.dxf</strong> file. The Node.js backend will download, parse, and render it as images.
           </p>
 
           <div class="input-row">
-            <input 
-              type="url" 
-              class="url-input" 
+            <input
+              type="url"
+              class="url-input"
               placeholder="https://example.com/drawings/building-plan.dwg"
               [(ngModel)]="customUrlInput"
               (keydown.enter)="loadFromOnlineUrl(customUrlInput())"
             />
-            <button 
-              class="btn-primary" 
-              [disabled]="!customUrlInput().trim() || isInspecting()"
+            <button
+              class="btn-primary"
+              [disabled]="!customUrlInput().trim() || isLoadingUrl()"
               (click)="loadFromOnlineUrl(customUrlInput())"
             >
-              @if (isInspecting()) {
-                <span>Fetching...</span>
+              @if (isLoadingUrl()) {
+                <span>Loading on Server...</span>
               } @else {
                 <span>Load & View</span>
               }
@@ -109,7 +109,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">AutoCAD Studio</span>
-          <span class="brand-subtitle">Angular 21 &bull; LibreDWG WebAssembly</span>
+          <span class="brand-subtitle">Backend-Only Render API &bull; Thin Client</span>
         </div>
       </div>
 
@@ -119,97 +119,19 @@
           {{ currentFileType() }}
         </span>
         <span class="file-name" [title]="currentFileName()">{{ currentFileName() }}</span>
-        <span class="file-size">{{ currentFileSize() }}</span>
-      </div>
-    </div>
-
-    <!-- Middle Controls: Sample selector & View modes -->
-    <div class="header-center">
-      <!-- Sample Drawings Dropdown -->
-      <div class="sample-picker-wrapper">
-        <label for="sampleSelect" class="picker-label">Sample:</label>
-        <select 
-          id="sampleSelect" 
-          class="cad-select"
-          (change)="selectSample(samples[$any($event.target).selectedIndex])"
-        >
-          @for (s of samples; track s.id) {
-            <option [value]="s.id" [selected]="s.filename === currentFileName()">
-              [{{ s.type }}] {{ s.name }} ({{ s.size }})
-            </option>
-          }
-        </select>
-      </div>
-
-      <!-- View Mode Buttons -->
-      <div class="view-mode-group">
-        <button 
-          class="mode-btn" 
-          [class.active]="activeTab() === 'server'"
-          (click)="setTab('server')"
-          title="Node.js renders the drawing; browser only receives images on zoom/pan/rotate"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="3" width="20" height="7" rx="1"></rect>
-            <rect x="2" y="14" width="20" height="7" rx="1"></rect>
-            <line x1="6" y1="6.5" x2="6.01" y2="6.5"></line>
-            <line x1="6" y1="17.5" x2="6.01" y2="17.5"></line>
-          </svg>
-          Server Render
-        </button>
-
-        <button 
-          class="mode-btn" 
-          [class.active]="activeTab() === 'viewer'"
-          (click)="setTab('viewer')"
-          title="Full CAD Canvas Viewer with Toolbars, Layers, and Viewport"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="21" x2="9" y2="9"></line>
-          </svg>
-          CAD Viewer
-        </button>
-
-        <button 
-          class="mode-btn" 
-          [class.active]="activeTab() === 'inspector'"
-          (click)="setTab('inspector')"
-          title="Inspect DWG Database Tables, Layers, and Entities via LibreDWG"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-            <polyline points="10 9 9 9 8 9"></polyline>
-          </svg>
-          DWG Inspector
-        </button>
-
-        <button 
-          class="mode-btn" 
-          [class.active]="activeTab() === 'split'"
-          (click)="setTab('split')"
-          title="Side-by-side View: CAD Canvas and Data Model Inspector"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-            <line x1="12" y1="3" x2="12" y2="21"></line>
-          </svg>
-          Split View
-        </button>
+        @if (currentFileSize()) {
+          <span class="file-size">{{ currentFileSize() }}</span>
+        }
       </div>
     </div>
 
     <!-- Header Right Actions -->
     <div class="header-right">
       <!-- Open Online URL Button -->
-      <button 
-        class="btn-action btn-online-url" 
+      <button
+        class="btn-action btn-online-url"
         (click)="openUrlModal()"
-        title="Load any AutoCAD DWG/DXF drawing from an online HTTPS URL"
+        title="Fetch and render a DWG/DXF from an online URL on the backend"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"></circle>
@@ -219,26 +141,26 @@
         <span>Open from Online URL</span>
       </button>
 
-      <!-- Open Local File Button -->
-      <label class="btn-action btn-upload" title="Open local DWG/DXF file from your computer">
+      <!-- Upload Local File to Backend Button -->
+      <label class="btn-action btn-upload" title="Upload a local DWG/DXF file to the backend render server">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="17 8 12 3 7 8"></polyline>
           <line x1="12" y1="3" x2="12" y2="15"></line>
         </svg>
-        <span>Open Local File</span>
-        <input 
-          type="file" 
-          accept=".dwg,.dxf" 
-          class="hidden-file-input" 
+        <span>Upload Local File</span>
+        <input
+          type="file"
+          accept=".dwg,.dxf"
+          class="hidden-file-input"
           (change)="onFileInputChange($event)"
         />
       </label>
 
       <!-- Theme Switcher -->
-      <button 
-        class="icon-action-btn" 
-        (click)="toggleTheme()" 
+      <button
+        class="icon-action-btn"
+        (click)="toggleTheme()"
         [title]="currentTheme() === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'"
       >
         @if (currentTheme() === 'dark') {
@@ -261,9 +183,9 @@
       </button>
 
       <!-- Fullscreen Toggle -->
-      <button 
-        class="icon-action-btn" 
-        (click)="toggleFullscreen()" 
+      <button
+        class="icon-action-btn"
+        (click)="toggleFullscreen()"
         title="Toggle Fullscreen"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -276,61 +198,38 @@
     </div>
   </header>
 
-  <!-- Main Canvas & Inspector Work Area -->
-  <main class="cad-main" [class.mode-split]="activeTab() === 'split'">
-    <!-- Server-side rendered viewer (Node.js renders, browser shows images) -->
-    @if (activeTab() === 'server') {
-      <div class="canvas-section" style="display: flex">
-        <app-server-cad-viewer [theme]="currentTheme()" />
-      </div>
-    }
-
-    <!-- Left / Primary: CAD Viewer (client-side WebAssembly) -->
-    @if (activeTab() === 'viewer' || activeTab() === 'split') {
-    <div 
-      class="canvas-section" 
-      style="display: flex"
-    >
-      <app-cad-viewer
-        [url]="currentUrl()"
-        [localFile]="currentLocalFile()"
+  <!-- Main Server-Rendered Viewport -->
+  <main class="cad-main">
+    <div class="canvas-section" style="display: flex">
+      <app-server-cad-viewer
         [theme]="currentTheme()"
-        [background]="currentBackground()"
+        (drawingChanged)="onServerDrawingChanged($event)"
       />
-    </div>
-    }
-
-    <!-- Right / Secondary: DWG Inspector -->
-    <div 
-      class="inspector-section" 
-      [style.display]="activeTab() === 'inspector' || activeTab() === 'split' ? 'flex' : 'none'"
-    >
-      <app-cad-inspector [inspectionData]="currentInspection()" />
     </div>
   </main>
 
-  <!-- Footer Engineering Status Bar -->
+  <!-- Footer Status Bar -->
   <footer class="cad-footer">
     <div class="footer-left">
       <span class="status-indicator">
         <span class="status-dot online"></span>
-        <span>MLightCAD Core v1.7.8</span>
+        <span>Backend Render Mode Only</span>
       </span>
       <span class="divider">|</span>
       <span class="status-indicator">
         <span class="status-dot online"></span>
-        <span>LibreDWG WebAssembly Engine</span>
+        <span>Node.js Skia Image API</span>
       </span>
       <span class="divider">|</span>
       <span class="status-indicator">
         <span class="status-dot online"></span>
-        <span>WebWorker Parser: Active</span>
+        <span>Zero Client CAD Parsing</span>
       </span>
     </div>
 
     <div class="footer-right">
       <span class="help-hint">
-        <kbd>Pan</kbd> Middle Click &bull; <kbd>Zoom</kbd> Scroll Wheel &bull; <kbd>Zoom Extents</kbd> Double Click
+        <kbd>Zoom</kbd> Scroll Wheel &bull; <kbd>Pan</kbd> Left Drag &bull; <kbd>Rotate</kbd> Right / Shift Drag &bull; <kbd>Extents</kbd> Double Click
       </span>
     </div>
   </footer>

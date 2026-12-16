@@ -1,23 +1,34 @@
 import {
   Component,
   ElementRef,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   ViewChild,
   ChangeDetectionStrategy,
   Input,
   computed,
   inject,
+  output,
   signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 export interface ServerDrawing {
   name: string;
   type: string;
   sizeFormatted: string;
   source: 'sample' | 'upload';
+}
+
+export interface ActiveDrawingMeta {
+  name: string;
+  type: 'DWG' | 'DXF';
+  sizeFormatted: string;
+  entities: number;
 }
 
 interface Camera {
@@ -118,10 +129,11 @@ interface RenderedView extends Camera {
   styleUrls: ['./server-cad-viewer.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ServerCadViewerComponent implements OnInit, OnDestroy {
+export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('viewport', { static: true }) viewportRef!: ElementRef<HTMLDivElement>;
   @Input() theme: 'dark' | 'light' = 'dark';
   @Input() serverUrl = 'http://localhost:3000';
+  drawingChanged = output<ActiveDrawingMeta>();
 
   private http = inject(HttpClient);
 
@@ -179,11 +191,19 @@ export class ServerCadViewerComponent implements OnInit, OnDestroy {
     this.statusTimer = setInterval(() => !this.connected() && this.init(), 5000);
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['theme'] && !changes['theme'].firstChange && this.connected()) {
+      this.requestRender();
+    }
+  }
+
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     clearInterval(this.statusTimer);
+    const currentView = this.view();
+    if (currentView) URL.revokeObjectURL(currentView.url);
   }
 
   init(): void {
@@ -209,6 +229,7 @@ export class ServerCadViewerComponent implements OnInit, OnDestroy {
         this.entities.set(info.entities);
         this.view.set(null);
         this.busy.set(false);
+        this.emitActiveDrawing(name, info.entities);
         this.resetView();
       },
       error: (err) => this.fail(err)
@@ -220,6 +241,10 @@ export class ServerCadViewerComponent implements OnInit, OnDestroy {
     const f = input.files?.[0];
     input.value = '';
     if (!f) return;
+    this.uploadFile(f);
+  }
+
+  uploadFile(f: File): void {
     const form = new FormData();
     form.append('file', f);
     this.busy.set(true);
@@ -228,13 +253,50 @@ export class ServerCadViewerComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.busy.set(false);
         this.http.get<{ drawings: ServerDrawing[] }>(`${this.serverUrl}/api/drawings`)
-          .subscribe((r) => this.drawings.set(r.drawings));
+          .subscribe((r) => {
+            this.drawings.set(r.drawings);
+            this.emitActiveDrawing(res.file, res.entities);
+          });
         this.file.set(res.file);
         this.entities.set(res.entities);
         this.view.set(null);
         this.resetView();
       },
       error: (err) => this.fail(err)
+    });
+  }
+
+  async loadFromUrl(url: string): Promise<void> {
+    this.busy.set(true);
+    this.busyText.set('Server is fetching and parsing URL…');
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ file: string; entities: number }>(`${this.serverUrl}/api/load-url`, { url })
+      );
+      this.busy.set(false);
+      this.http.get<{ drawings: ServerDrawing[] }>(`${this.serverUrl}/api/drawings`)
+        .subscribe((r) => {
+          this.drawings.set(r.drawings);
+          this.emitActiveDrawing(res.file, res.entities);
+        });
+      this.file.set(res.file);
+      this.entities.set(res.entities);
+      this.view.set(null);
+      this.resetView();
+    } catch (err) {
+      this.fail(err);
+      throw err;
+    }
+  }
+
+  private emitActiveDrawing(name: string, entities: number): void {
+    const match = this.drawings().find((d) => d.name === name);
+    const type: 'DWG' | 'DXF' = name.toLowerCase().endsWith('.dxf') ? 'DXF' : 'DWG';
+    this.drawingChanged.emit({
+      name,
+      type,
+      sizeFormatted: match?.sizeFormatted ?? '',
+      entities
     });
   }
 
