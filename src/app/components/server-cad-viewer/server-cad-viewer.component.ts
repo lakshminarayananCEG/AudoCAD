@@ -181,10 +181,17 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
   private drag: { mode: 'pan' | 'rotate'; x: number; y: number } | null = null;
   private resizeObserver?: ResizeObserver;
   private statusTimer?: ReturnType<typeof setInterval>;
+  private renderTimer?: ReturnType<typeof setTimeout>;
+  private lastViewportSize = { w: 0, h: 0 };
 
   ngOnInit(): void {
     this.init();
-    this.resizeObserver = new ResizeObserver(() => this.requestRender());
+    this.resizeObserver = new ResizeObserver(() => {
+      const { w, h } = this.size();
+      if (w === this.lastViewportSize.w && h === this.lastViewportSize.h) return;
+      this.lastViewportSize = { w, h };
+      if (this.view()) this.scheduleRender(120);
+    });
     this.resizeObserver.observe(this.viewportRef.nativeElement);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
@@ -202,6 +209,7 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     clearInterval(this.statusTimer);
+    clearTimeout(this.renderTimer);
     const currentView = this.view();
     if (currentView) URL.revokeObjectURL(currentView.url);
   }
@@ -308,18 +316,19 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /** Zoom keeping the point (sx, sy) in viewport coordinates fixed. Defaults to viewport center. */
-  zoomBy(factor: number, sx?: number, sy?: number): void {
+  zoomBy(factor: number, sx?: number, sy?: number, debounce = false): void {
     const { w, h } = this.size();
     const qx = (sx ?? w / 2) - w / 2, qy = (sy ?? h / 2) - h / 2;
     const c = this.cam();
     const zoom = Math.min(Math.max(c.zoom * factor, 0.05), 5000);
     const f = zoom / c.zoom;
     this.cam.set({ ...c, zoom, panX: qx - f * (qx - c.panX), panY: qy - f * (qy - c.panY) });
-    this.requestRender();
+    if (debounce) this.scheduleRender(120);
+    else this.requestRender();
   }
 
   /** Rotate about the viewport center. */
-  rotateBy(deg: number): void {
+  rotateBy(deg: number, debounce = false): void {
     const c = this.cam();
     const t = (deg * Math.PI) / 180;
     const cos = Math.cos(t), sin = Math.sin(t);
@@ -329,7 +338,8 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
       panX: c.panX * cos - c.panY * sin,
       panY: c.panX * sin + c.panY * cos
     });
-    this.requestRender();
+    if (debounce) this.scheduleRender(120);
+    else this.requestRender();
   }
 
   normRot(r: number): string {
@@ -341,7 +351,7 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
   onWheel(e: WheelEvent): void {
     e.preventDefault();
     const rect = this.viewportRef.nativeElement.getBoundingClientRect();
-    this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top);
+    this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top, true);
   }
 
   onPointerDown(e: PointerEvent): void {
@@ -357,17 +367,31 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
     if (this.drag.mode === 'pan') {
       const c = this.cam();
       this.cam.set({ ...c, panX: c.panX + dx, panY: c.panY + dy });
-      this.requestRender();
+      this.scheduleRender(120);
     } else {
-      this.rotateBy(dx * 0.4);
+      this.rotateBy(dx * 0.4, true);
     }
   };
 
   private onPointerUp = () => {
+    if (!this.drag) return;
     this.drag = null;
+    if (this.renderTimer) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = undefined;
+      this.requestRender();
+    }
   };
 
   // ---------------- server rendering ----------------
+
+  private scheduleRender(delayMs = 120): void {
+    clearTimeout(this.renderTimer);
+    this.renderTimer = setTimeout(() => {
+      this.renderTimer = undefined;
+      this.requestRender();
+    }, delayMs);
+  }
 
   private size() {
     const el = this.viewportRef.nativeElement;
@@ -379,6 +403,8 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
    * request is sent when the current one finishes (latest state wins, no request flood).
    */
   requestRender(): void {
+    clearTimeout(this.renderTimer);
+    this.renderTimer = undefined;
     if (!this.connected() || this.busy()) return;
     if (this.inFlight()) {
       this.dirty = true;
