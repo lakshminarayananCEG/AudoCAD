@@ -30,11 +30,34 @@ export interface ActiveDrawingMeta {
   entities: number;
 }
 
+export interface CadLayoutInfo {
+  name: string;
+  type: 'model' | 'paper';
+  entityCount: number;
+  viewportCount: number;
+}
+
+export interface CadLayerInfo {
+  name: string;
+  color: string;
+  visible: boolean;
+  entityCount: number;
+}
+
+interface DrawingInfoResponse {
+  file?: string;
+  entities: number;
+  is3D?: boolean;
+  layouts?: CadLayoutInfo[];
+  layerDetails?: CadLayerInfo[];
+}
+
 interface Camera {
   zoom: number;
   panX: number; // CSS px
   panY: number; // CSS px
-  rotation: number; // degrees
+  rotation: number; // degrees (yaw in 3D)
+  pitch: number; // degrees (0 = top-down, 60 = iso, 90 = front/side)
 }
 
 /** Camera + viewport size that a rendered image corresponds to. */
@@ -80,6 +103,28 @@ interface RenderedView extends Camera {
         <button class="btn" (click)="rotateBy(15)" title="Rotate +15°">⟳</button>
         <button class="btn" (click)="resetView()" title="Zoom extents">Extents</button>
         <button class="btn" [class.active]="grid()" (click)="grid.set(!grid()); requestRender()">Grid</button>
+        <button
+          class="btn"
+          [class.active]="layersOpen() || hiddenLayerCount() > 0"
+          (click)="layersOpen.set(!layersOpen())"
+          title="Toggle Layers / Phases panel"
+        >
+          Layers ({{ visibleLayerCount() }}/{{ layers().length }})
+        </button>
+
+        @if (is3D() && activeLayoutType() === 'model') {
+          <span class="sep"></span>
+          <button class="btn" (click)="setViewPreset('iso')" title="3D Isometric view">Iso</button>
+          <button class="btn" (click)="setViewPreset('top')" title="Plan / Top view">Plan</button>
+          <button class="btn" (click)="setViewPreset('front')" title="Front elevation">Front</button>
+          <button class="btn" (click)="setViewPreset('back')" title="Back elevation">Back</button>
+          <button class="btn" (click)="setViewPreset('left')" title="Left elevation">Left</button>
+          <button class="btn" (click)="setViewPreset('right')" title="Right elevation">Right</button>
+          <button class="btn" (click)="setViewPreset('bottom')" title="Bottom view">Bottom</button>
+          <button class="btn" [class.active]="renderMode() === 'shaded'" (click)="toggleRenderMode()" title="Toggle Shaded / Wireframe">
+            {{ renderMode() === 'shaded' ? 'Shaded' : 'Wireframe' }}
+          </button>
+        }
 
         <span class="spacer"></span>
         <span class="metric">Server render <b>{{ serverMs() }} ms</b></span>
@@ -87,42 +132,109 @@ interface RenderedView extends Camera {
         <span class="metric">Image <b>{{ imageKb() }} KB</b></span>
       </div>
 
-      <div
-        #viewport
-        class="ssr-viewport"
-        (wheel)="onWheel($event)"
-        (pointerdown)="onPointerDown($event)"
-        (dblclick)="resetView()"
-        (contextmenu)="$event.preventDefault()"
-      >
-        @if (view(); as v) {
-          <img class="ssr-image" [src]="v.url" [style.width.px]="v.w" [style.height.px]="v.h"
-               [style.transform]="previewTransform()" draggable="false" alt="Server rendered CAD view" />
+      <div class="ssr-body">
+        @if (layersOpen()) {
+          <aside class="layers-panel">
+            <div class="layers-header">
+              <strong>Layers &amp; Phases</strong>
+              <div class="layers-actions">
+                <button class="mini-btn" (click)="setAllLayers(true)" title="Show all layers">All</button>
+                <button class="mini-btn" (click)="setAllLayers(false)" title="Hide all layers">None</button>
+                <button class="mini-btn" (click)="layersOpen.set(false)" title="Close panel">✕</button>
+              </div>
+            </div>
+            <div class="layers-search">
+              <input
+                type="text"
+                placeholder="Filter layers / phases…"
+                [value]="layerFilterText()"
+                (input)="layerFilterText.set($any($event.target).value)"
+              />
+            </div>
+            <div class="layers-list">
+              @for (layer of filteredLayers(); track layer.name) {
+                <div class="layer-row" [class.hidden-layer]="!isLayerOn(layer.name)">
+                  <label class="layer-toggle">
+                    <input
+                      type="checkbox"
+                      [checked]="isLayerOn(layer.name)"
+                      (change)="toggleLayer(layer.name)"
+                    />
+                    <span class="swatch" [style.background]="layer.color"></span>
+                    <span class="layer-name" [title]="layer.name">{{ layer.name }}</span>
+                  </label>
+                  <span class="layer-count">{{ layer.entityCount }}</span>
+                  <button class="only-btn" (click)="isolateLayer(layer.name)" title="Show only this layer">Only</button>
+                </div>
+              } @empty {
+                <div class="layers-empty">No matching layers</div>
+              }
+            </div>
+          </aside>
         }
 
-        @if (!connected()) {
-          <div class="overlay">
-            <h3>Node.js render server is not running</h3>
-            <code>cd server &amp;&amp; npm start</code>
-            <button class="btn" (click)="init()">Retry</button>
+        <div
+          #viewport
+          class="ssr-viewport"
+          (wheel)="onWheel($event)"
+          (pointerdown)="onPointerDown($event)"
+          (dblclick)="resetView()"
+          (contextmenu)="$event.preventDefault()"
+        >
+          @if (view(); as v) {
+            <img class="ssr-image" [src]="v.url" [style.width.px]="v.w" [style.height.px]="v.h"
+                 [style.transform]="previewTransform()" draggable="false" alt="Server rendered CAD view" />
+          }
+
+          @if (!connected()) {
+            <div class="overlay">
+              <h3>Node.js render server is not running</h3>
+              <code>cd server &amp;&amp; npm start</code>
+              <button class="btn" (click)="init()">Retry</button>
+            </div>
+          } @else if (busy()) {
+            <div class="overlay subtle"><div class="spinner"></div><span>{{ busyText() }}</span></div>
+          }
+
+          @if (error()) {
+            <div class="error-toast" (click)="error.set(null)">{{ error() }}</div>
+          }
+
+          <div class="hud">
+            <span>{{ file() }}</span>
+            <span>{{ activeLayout() }}</span>
+            <span>{{ entities() }} entities</span>
+            @if (is3D() && activeLayoutType() === 'model') { <span>3D</span> }
+            <span>zoom {{ cam().zoom.toFixed(2) }}×</span>
+            <span>rot {{ normRot(cam().rotation) }}°</span>
+            @if (is3D() && activeLayoutType() === 'model') { <span>tilt {{ cam().pitch.toFixed(0) }}°</span> }
+            @if (inFlight()) { <span class="live">rendering…</span> }
           </div>
-        } @else if (busy()) {
-          <div class="overlay subtle"><div class="spinner"></div><span>{{ busyText() }}</span></div>
-        }
-
-        @if (error()) {
-          <div class="error-toast" (click)="error.set(null)">{{ error() }}</div>
-        }
-
-        <div class="hud">
-          <span>{{ file() }}</span>
-          <span>{{ entities() }} entities</span>
-          <span>zoom {{ cam().zoom.toFixed(2) }}×</span>
-          <span>rot {{ normRot(cam().rotation) }}°</span>
-          @if (inFlight()) { <span class="live">rendering…</span> }
+          <div class="hints">
+            Wheel: zoom · Left drag: pan · Right / Shift drag: {{ is3D() && activeLayoutType() === 'model' ? '3D orbit' : 'rotate' }} · Double-click: extents
+          </div>
         </div>
-        <div class="hints">Wheel: zoom · Left drag: pan · Right / Shift drag: rotate · Double-click: extents</div>
       </div>
+
+      @if (layouts().length > 0) {
+        <div class="layout-tabs">
+          <span class="tabs-label">Sheets:</span>
+          @for (lay of layouts(); track lay.name) {
+            <button
+              class="layout-tab"
+              [class.active]="activeLayout() === lay.name"
+              (click)="selectLayout(lay.name)"
+              [title]="lay.type === 'model' ? 'Model Space' : 'Paper Space Sheet (' + lay.viewportCount + ' viewports)'"
+            >
+              <span class="tab-kind">{{ lay.type === 'model' ? 'MODEL' : 'SHEET' }}</span>
+              <span>{{ lay.name }}</span>
+              @if (lay.type === 'paper' && lay.viewportCount > 0) {
+                <span class="vp-badge">{{ lay.viewportCount }} vp</span>
+              }
+            </button>
+          }
+        </div>
+      }
     </div>
   `,
   styleUrls: ['./server-cad-viewer.component.scss'],
@@ -140,13 +252,34 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
   drawings = signal<ServerDrawing[]>([]);
   file = signal('architectural_-_annotation_scaling_and_multileaders.dwg');
   entities = signal(0);
+  is3D = signal(false);
+  renderMode = signal<'shaded' | 'wireframe'>('shaded');
   busy = signal(false);
   busyText = signal('');
   error = signal<string | null>(null);
   grid = signal(true);
 
+  layouts = signal<CadLayoutInfo[]>([]);
+  activeLayout = signal('Model');
+  activeLayoutType = computed<'model' | 'paper'>(() => {
+    const match = this.layouts().find((l) => l.name === this.activeLayout());
+    return match?.type ?? 'model';
+  });
+
+  layers = signal<CadLayerInfo[]>([]);
+  hiddenLayers = signal<Set<string>>(new Set());
+  layersOpen = signal(false);
+  layerFilterText = signal('');
+  filteredLayers = computed(() => {
+    const q = this.layerFilterText().trim().toLowerCase();
+    const list = this.layers();
+    return q ? list.filter((l) => l.name.toLowerCase().includes(q)) : list;
+  });
+  hiddenLayerCount = computed(() => this.hiddenLayers().size);
+  visibleLayerCount = computed(() => Math.max(0, this.layers().length - this.hiddenLayers().size));
+
   /** Camera the user is currently looking at. */
-  cam = signal<Camera>({ zoom: 1, panX: 0, panY: 0, rotation: 0 });
+  cam = signal<Camera>({ zoom: 1, panX: 0, panY: 0, rotation: 0, pitch: 0 });
   /** Camera of the image currently on screen. */
   view = signal<RenderedView | null>(null);
 
@@ -164,7 +297,10 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
     const c = this.cam();
     if (!v) return 'none';
     const k = c.zoom / v.zoom;
-    const t = ((c.rotation - v.rotation) * Math.PI) / 180;
+    // In 3D orbit, only apply pan/zoom CSS preview (skip 2D flat spin)
+    const in3DMode = this.is3D() && this.activeLayoutType() === 'model';
+    const rotDelta = in3DMode || Math.abs(c.pitch) > 0.01 || Math.abs(v.pitch) > 0.01 ? 0 : c.rotation - v.rotation;
+    const t = (rotDelta * Math.PI) / 180;
     const a = k * Math.cos(t), b = k * Math.sin(t);
     const ox = v.w / 2 + v.panX, oy = v.h / 2 + v.panY; // old model anchor
     const nx = v.w / 2 + c.panX, ny = v.h / 2 + c.panY; // new model anchor
@@ -231,16 +367,31 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
     this.busy.set(true);
     this.busyText.set(`Server is parsing ${name}…`);
     // First call parses + caches the drawing on the server; afterwards only camera params travel.
-    this.http.get<{ entities: number }>(`${this.serverUrl}/api/drawings/${encodeURIComponent(name)}`).subscribe({
+    this.http.get<DrawingInfoResponse>(`${this.serverUrl}/api/drawings/${encodeURIComponent(name)}`).subscribe({
       next: (info) => {
-        this.entities.set(info.entities);
-        this.view.set(null);
-        this.busy.set(false);
-        this.emitActiveDrawing(name, info.entities);
-        this.resetView();
+        this.applyDrawingInfo(name, info);
       },
       error: (err) => this.fail(err)
     });
+  }
+
+  private applyDrawingInfo(name: string, info: DrawingInfoResponse): void {
+    this.entities.set(info.entities);
+    this.is3D.set(Boolean(info.is3D));
+    const lays = info.layouts?.length
+      ? info.layouts
+      : [{ name: 'Model', type: 'model' as const, entityCount: info.entities, viewportCount: 0 }];
+    this.layouts.set(lays);
+    this.activeLayout.set(lays[0].name);
+
+    const layerList = info.layerDetails || [];
+    this.layers.set(layerList);
+    this.hiddenLayers.set(new Set(layerList.filter((l) => !l.visible).map((l) => l.name)));
+
+    this.view.set(null);
+    this.busy.set(false);
+    this.emitActiveDrawing(name, info.entities);
+    this.resetView();
   }
 
   upload(event: Event): void {
@@ -256,21 +407,60 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
     form.append('file', f);
     this.busy.set(true);
     this.busyText.set(`Uploading ${f.name} to server…`);
-    this.http.post<{ file: string; entities: number }>(`${this.serverUrl}/api/upload`, form).subscribe({
+    this.http.post<DrawingInfoResponse>(`${this.serverUrl}/api/upload`, form).subscribe({
       next: (res) => {
-        this.busy.set(false);
+        const uploadedName = res.file || f.name;
         this.http.get<{ drawings: ServerDrawing[] }>(`${this.serverUrl}/api/drawings`)
           .subscribe((r) => {
             this.drawings.set(r.drawings);
-            this.emitActiveDrawing(res.file, res.entities);
+            this.emitActiveDrawing(uploadedName, res.entities);
           });
-        this.file.set(res.file);
-        this.entities.set(res.entities);
-        this.view.set(null);
-        this.resetView();
+        this.file.set(uploadedName);
+        this.applyDrawingInfo(uploadedName, res);
       },
       error: (err) => this.fail(err)
     });
+  }
+
+  // ---------------- layouts & layers ----------------
+
+  selectLayout(name: string): void {
+    if (!name || name === this.activeLayout()) return;
+    this.activeLayout.set(name);
+    this.view.set(null);
+    this.resetView();
+  }
+
+  isLayerOn(name: string): boolean {
+    return !this.hiddenLayers().has(name);
+  }
+
+  toggleLayer(name: string): void {
+    this.hiddenLayers.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+    this.requestRender();
+  }
+
+  isolateLayer(name: string): void {
+    const hidden = new Set<string>();
+    for (const l of this.layers()) {
+      if (l.name !== name) hidden.add(l.name);
+    }
+    this.hiddenLayers.set(hidden);
+    this.requestRender();
+  }
+
+  setAllLayers(visible: boolean): void {
+    if (visible) {
+      this.hiddenLayers.set(new Set());
+    } else {
+      this.hiddenLayers.set(new Set(this.layers().map((l) => l.name)));
+    }
+    this.requestRender();
   }
 
   private emitActiveDrawing(name: string, entities: number): void {
@@ -287,7 +477,28 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
   // ---------------- camera operations ----------------
 
   resetView(): void {
-    this.cam.set({ zoom: 1, panX: 0, panY: 0, rotation: 0 });
+    const d3 = this.is3D() && this.activeLayoutType() === 'model';
+    this.cam.set({ zoom: 1, panX: 0, panY: 0, rotation: d3 ? -35 : 0, pitch: d3 ? 60 : 0 });
+    this.requestRender();
+  }
+
+  setViewPreset(preset: 'iso' | 'top' | 'front' | 'back' | 'left' | 'right' | 'bottom'): void {
+    const map: Record<string, { rotation: number; pitch: number }> = {
+      iso: { rotation: -35, pitch: 60 },
+      top: { rotation: 0, pitch: 0 },
+      front: { rotation: 0, pitch: 90 },
+      back: { rotation: 180, pitch: 90 },
+      left: { rotation: 90, pitch: 90 },
+      right: { rotation: -90, pitch: 90 },
+      bottom: { rotation: 0, pitch: 180 }
+    };
+    const p = map[preset];
+    this.cam.set({ zoom: 1, panX: 0, panY: 0, rotation: p.rotation, pitch: p.pitch });
+    this.requestRender();
+  }
+
+  toggleRenderMode(): void {
+    this.renderMode.update((m) => (m === 'shaded' ? 'wireframe' : 'shaded'));
     this.requestRender();
   }
 
@@ -344,6 +555,11 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
       const c = this.cam();
       this.cam.set({ ...c, panX: c.panX + dx, panY: c.panY + dy });
       this.scheduleRender(120);
+    } else if (this.is3D() && this.activeLayoutType() === 'model') {
+      const c = this.cam();
+      const pitch = Math.min(Math.max(c.pitch + dy * 0.45, -180), 180);
+      this.cam.set({ ...c, rotation: c.rotation + dx * 0.45, pitch });
+      this.scheduleRender(60);
     } else {
       this.rotateBy(dx * 0.4, true);
     }
@@ -392,16 +608,30 @@ export class ServerCadViewerComponent implements OnInit, OnChanges, OnDestroy {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const params = new URLSearchParams({
       file: this.file(),
+      layout: this.activeLayout(),
       width: String(Math.round(w * dpr)),
       height: String(Math.round(h * dpr)),
       zoom: c.zoom.toFixed(6),
       panX: (c.panX * dpr).toFixed(2),
       panY: (c.panY * dpr).toFixed(2),
       rotation: c.rotation.toFixed(3),
+      pitch: c.pitch.toFixed(3),
+      mode: this.renderMode(),
       theme: this.theme,
       grid: String(this.grid()),
       quality: '0.85'
     });
+
+    const allLayers = this.layers();
+    const hidden = this.hiddenLayers();
+    if (allLayers.length > 0 && hidden.size > 0) {
+      if (hidden.size <= allLayers.length / 2) {
+        params.set('hiddenLayers', Array.from(hidden).join(','));
+      } else {
+        const visible = allLayers.filter((l) => !hidden.has(l.name)).map((l) => l.name);
+        params.set('visibleLayers', visible.join(','));
+      }
+    }
 
     const mySeq = ++this.seq;
     const started = performance.now();

@@ -55,8 +55,11 @@ function listDrawings() {
 }
 
 const modelInfo = (m) => ({
-  name: m.name, entities: m.totalCount, bounds: m.bounds, center: m.center,
-  width: m.width, height: m.height, layers: Object.keys(m.layers)
+  name: m.name, entities: m.totalCount, is3D: m.is3D, solids: m.solidCount, faces: m.faceCount,
+  bounds: m.bounds, center: m.center, width: m.width, height: m.height,
+  layers: Object.keys(m.layers),
+  layerDetails: m.layerDetails || [],
+  layouts: m.layouts || [{ name: 'Model', type: 'model', entityCount: m.totalCount, viewportCount: 0 }]
 });
 
 app.get('/api/status', (req, res) => res.json({ status: 'online', port: PORT }));
@@ -98,6 +101,15 @@ app.get('/api/render', async (req, res) => {
     const num = (v, d) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : d);
     const format = req.query.format === 'png' ? 'image/png' : 'image/jpeg';
 
+    let layerFilter = null;
+    if (req.query.visibleLayers !== undefined) {
+      const list = String(req.query.visibleLayers).split(',').map((s) => s.trim()).filter(Boolean);
+      layerFilter = { visible: new Set(list) };
+    } else if (req.query.hiddenLayers !== undefined) {
+      const list = String(req.query.hiddenLayers).split(',').map((s) => s.trim()).filter(Boolean);
+      layerFilter = { hidden: new Set(list) };
+    }
+
     const { buffer, renderTimeMs } = renderer.render(model, {
       width: Math.round(Math.min(Math.max(num(req.query.width, 1280), 100), 4096)),
       height: Math.round(Math.min(Math.max(num(req.query.height, 720), 100), 4096)),
@@ -105,8 +117,12 @@ app.get('/api/render', async (req, res) => {
       panX: num(req.query.panX, 0),
       panY: num(req.query.panY, 0),
       rotation: num(req.query.rotation, 0),
+      pitch: Math.min(Math.max(num(req.query.pitch, model.is3D ? 55 : 0), -180), 180),
+      renderMode: req.query.mode === 'wireframe' ? 'wireframe' : 'shaded',
       theme: req.query.theme === 'light' ? 'light' : 'dark',
       showGrid: req.query.grid !== 'false',
+      layout: typeof req.query.layout === 'string' && req.query.layout ? req.query.layout : 'Model',
+      layerFilter,
       format,
       quality: num(req.query.quality, 0.9)
     });
