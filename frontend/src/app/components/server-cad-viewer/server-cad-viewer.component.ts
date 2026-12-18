@@ -189,7 +189,7 @@ interface RenderedView extends Camera {
           @if (!connected()) {
             <div class="overlay">
               <h3>Node.js render server is not running</h3>
-              <code>cd server &amp;&amp; npm start</code>
+              <code>cd backend &amp;&amp; npm start</code>
               <button class="btn" (click)="init()">Retry</button>
             </div>
           } @else if (busy()) {

@@ -7,7 +7,7 @@ const { CadRenderer } = require('./cad-renderer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const SAMPLES_DIR = path.resolve(__dirname, '../public/samples');
+const SAMPLES_DIR = path.join(__dirname, 'samples');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 

@@ -7,7 +7,9 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@mlightcad/libredwg-web": "^0.9.2",
     "@napi-rs/canvas": "^0.1.65",
+    "autocad-viewer-workspace": "file:..",
     "cors": "^2.8.5",
     "dxf-parser": "^1.1.2",
     "express": "^4.21.2",

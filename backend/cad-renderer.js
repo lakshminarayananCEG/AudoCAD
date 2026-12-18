@@ -15,9 +15,9 @@ let libredwgPromise = null;
 function getLibreDwg() {
   if (!libredwgPromise) {
     libredwgPromise = (async () => {
-      const wasmDir = path.resolve(__dirname, '../public/wasm');
+      const wasmDir = path.join(__dirname, 'wasm');
       const wasmJs = require(path.join(wasmDir, 'libredwg-web.js'));
-      const { LibreDwg } = require(path.resolve(__dirname, '../node_modules/@mlightcad/libredwg-web'));
+      const { LibreDwg } = require('@mlightcad/libredwg-web');
       const createModule = wasmJs.default || wasmJs;
       const wasm = await createModule({ locateFile: (f) => path.join(wasmDir, f) });
       console.log('[CadRenderer] LibreDWG WebAssembly initialized');
